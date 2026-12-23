@@ -17,6 +17,9 @@ seat-*.json
 *.stop
 
 # Build output
+*.exe
+*.pdb
+*.obj
 bin/
 obj/
 

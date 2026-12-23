@@ -1,13 +1,13 @@
 ---
 name: cu-seat-mcp
-description: Operate and test native Windows GUI applications on cu's persistent background desktop through the cu_seat MCP server. Use for UI Automation, screenshots, headed app tests, SeatStream previews, or background computer use that must leave the user's foreground desktop alone; use direct APIs, files, or headless tests when no desktop is needed, and do not fall back to foreground computer use.
+description: Operate and test native Windows GUI applications on cu's persistent background desktop through the cu-seat MCP server. Use for UI Automation, screenshots, headed app tests, SeatStream previews, or background computer use that must leave the user's foreground desktop alone; use direct APIs, files, or headless tests when no desktop is needed, and do not fall back to foreground computer use.
 metadata:
   short-description: Operate the persistent background Windows desktop
 ---
 
 # CU persistent seat MCP
 
-`cu_seat` exposes Anode's persistent Windows child session through `cu-seat-daemon`,
+`cu-seat` exposes Anode's persistent Windows child session through `cu-seat-daemon`,
 `SeatStream`, and `SeatFloatView`. The child session has its own screen, pointer, and
 keyboard focus. It shares the user's files, account, and network; it is not a security
 sandbox.
@@ -19,7 +19,7 @@ unavailable.
 
 ## Start and verify
 
-If the tools are deferred, search for `cu_seat` and load the tools needed for the task.
+If the tools are deferred, search for `cu-seat` and load the tools needed for the task.
 If a newly registered server is not visible in the current Codex thread, continue in a
 new thread instead of pretending it is available.
 
