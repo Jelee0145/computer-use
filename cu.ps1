@@ -28,7 +28,7 @@ function Resolve-UserPath {
 function Read-JsonFile {
   param([Parameter(Mandatory)][string]$Path, [object]$Default = $null)
   if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $Default }
-  try { return Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json -Depth 20 }
+  try { return Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json }
   catch { throw "无法读取 JSON 文件：$Path`n$($_.Exception.Message)" }
 }
 
@@ -84,8 +84,10 @@ function Select-Harnesses {
   if ($SelectAll) { return $table }
   $requestedIds = @($Requested | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
   if ($requestedIds.Count -gt 0) {
+    $fallbackRequested = $requestedIds -contains 'agents'
     $selected = @($table | Where-Object { $requestedIds -contains $_.Id })
-    $unknown = @($requestedIds | Where-Object { $_ -notin @($table.Id) })
+    if ($fallbackRequested) { $selected += Get-AgentsFallbackDefinition }
+    $unknown = @($requestedIds | Where-Object { $_ -ne 'agents' -and $_ -notin @($table.Id) })
     if ($unknown.Count -gt 0) { throw "未知 harness：$($unknown -join ', ')" }
     return $selected
   }
@@ -100,13 +102,15 @@ function Select-Harnesses {
   $answer = Read-Host '输入编号，可用逗号分隔'
   $indexes = @($answer -split '[,， ]+' | Where-Object { $_ })
   $selected = @()
+  $fallbackSelected = $false
   foreach ($index in $indexes) {
     $number = 0
     if (-not [int]::TryParse($index, [ref]$number)) { throw "无效选择：$index" }
-    if ($number -eq ($table.Count + 1)) { continue }
+    if ($number -eq ($table.Count + 1)) { $fallbackSelected = $true; continue }
     if ($number -lt 1 -or $number -gt $table.Count) { throw "无效选择：$index" }
     $selected += $table[$number - 1]
   }
+  if ($fallbackSelected) { $selected += Get-AgentsFallbackDefinition }
   return @($selected | Sort-Object Id -Unique)
 }
 
@@ -226,6 +230,7 @@ function Merge-JsonMcp {
 
 function Merge-CodexToml {
   $path = Resolve-UserPath '%USERPROFILE%/.codex/config.toml'
+  New-Item -ItemType Directory -Path (Split-Path -Parent $path) -Force | Out-Null
   $text = if (Test-Path -LiteralPath $path -PathType Leaf) { Get-Content -LiteralPath $path -Raw -Encoding UTF8 } else { '' }
   $begin = '# >>> computer-use: cu-seat >>>'
   $end = '# <<< computer-use: cu-seat <<<'
@@ -258,7 +263,8 @@ function Install-Skill {
   if (-not (Test-Path -LiteralPath $source -PathType Container)) { throw "Skill 源目录不存在：$source" }
   $target = Join-Path (Resolve-UserPath $Destination) 'cu-seat-mcp'
   New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
-  Copy-Item -LiteralPath $source -Destination $target -Recurse -Force
+      New-Item -ItemType Directory -Path $target -Force | Out-Null
+      Copy-Item -LiteralPath (Join-Path $source '*') -Destination $target -Recurse -Force
   return $target
 }
 
@@ -322,11 +328,15 @@ function Confirm-Action {
 function Invoke-Install {
   param([switch]$Update)
   if (-not (Confirm-Action $(if ($Update) { '开始更新 Computer Use？' } else { '开始安装 Computer Use？' }))) { return }
+  if ($Update -and $Harness.Count -eq 0 -and -not $All) {
+    $previous = Read-Manifest
+    if ($previous -and $previous.harnesses) { $Harness = @($previous.harnesses | ForEach-Object { [string]$_.Id }) }
+  }
+  $selected = @(Select-Harnesses -Requested $Harness -SelectAll:$All)
+  if ($selected.Count -eq 0) { $selected = @(Get-AgentsFallbackDefinition) }
   Ensure-Dependencies
   Invoke-CoreInstall -Tests:$RunTests
   Sync-RuntimeFiles
-  $selected = @(Select-Harnesses -Requested $Harness -SelectAll:$All)
-  if ($selected.Count -eq 0) { $selected = @(Get-AgentsFallbackDefinition) }
   $installed = @()
   foreach ($item in $selected) {
     Write-Output "配置 $($item.Name) ..."
