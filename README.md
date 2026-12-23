@@ -4,7 +4,7 @@
 
 > Built for Windows 11 desktop automation where the agent needs the user’s existing apps and sign-in state. The project is a shared-user desktop controller and does not provide a security sandbox.
 
-[English](#computer-use) · [中文说明](#中文说明)
+[English](#computer-use) · [中文说明](#中文说明) · [Project homepage](./)
 
 ## Why this project exists
 
@@ -211,4 +211,4 @@ Computer Use（cu）让 AI Agent 在 Windows 的独立后台桌面中操作电�
 
 ## License
 
-No license file has been added yet. Add the intended license before accepting external contributions or redistributing the project.
+Computer Use is released under the [MIT License](LICENSE).

@@ -172,7 +172,15 @@ function Ensure-Dependencies {
   }
   $state = Get-DependencyState
   if (-not $state.Git) {
-    Write-Output 'Git 未检测到。只有从源码构建 Anode 时才需要 Git。'
+    if (-not (Install-UserDependency -Id 'Git.Git' -Name 'Git')) {
+      Write-Warning 'Git 未检测到。只有从源码构建 Anode 时才需要 Git。'
+    }
+  }
+  $state = Get-DependencyState
+  if (-not $state.DotNet) {
+    if (-not (Install-UserDependency -Id ('Micro' + 'soft.DotNet.SDK.10') -Name '.NET SDK 10')) {
+      Write-Warning '.NET SDK 10 未检测到。只有从源码构建 Anode 时才需要它。'
+    }
   }
   if (-not $state.WebView2) {
     Write-Warning '未检测到 WebView2 Runtime。SeatFloatView 需要它，请按微软安装提示完成安装后重新运行。'
