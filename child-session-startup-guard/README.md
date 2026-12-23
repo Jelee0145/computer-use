@@ -79,12 +79,6 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tests\test_startup_gua
 - 当前跳过的登录任务会在审计中记录直接原因：`requires-admin-runlevel-highest`（当前非管理员无法暂挂 Highest 任务，即使传 `-IncludeElevated`）或 `not-user-writable`（任务文件 ACL 不允许当前用户修改）。脚本暂不自动提权或创建服务。
 - `-DryRun` 保持只读：不会恢复或改写已有 recovery 文件，只报告 `RECOVERY_PENDING <path>` 与任务发现结果，并在 `StateDir` 写入本轮 audit/last 供验收。
 
-### 2026-12-22 真实验收
-
-- 会话 `13` 与 `14` 的 `clean-anode-last.json` 均为 `phase=completed`、`ready=true`、`recoveryPending=false`、`warnings=[]`，`credentialState=accepted`。
-- `startup-guard.log` 显示 guard 先创建三个易失键，约 `1.6` 秒后才看到 Explorer；两轮都得到 `protectedCount=1`。
-- `clean-anode-audit.log` 记录了发现、暂挂、guard 启动、Anode 启动、就绪、恢复完成、guard 停止和 `run_finished` 全链路。临时恢复清单已经清空。
-- 复查 `clean-anode-last.json`、`clean-anode-audit.log`、`startup-guard.log` 和 `suspended-logon-tasks.json` 即可判断是“暂挂失败”“恢复未完成”还是高权限任务漏入；发现遗留恢复清单时先运行 `-RestoreOnly`，不要继续叠加启动。
 
 守护进程的 `Ensure-PersistentSeat.ps1 -UseSavedCredential` 会在约 170 秒窗口内按 3、6、12、24、30 秒退避重试瞬态故障；如果 Windows 明确拒绝登录（`2055`）或账户因失败次数过多被临时锁定（`3335`），则立即停止，不再消费登录次数。`stop-desktop`、`reset`、退出守护进程或写入取消文件会立即中止等待并恢复现场。
 

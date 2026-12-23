@@ -76,20 +76,4 @@ The daemon stops immediately after an authentication rejection instead of replay
 
 On Windows 11 build `26300.9974`, a child session can start correctly while `sihost` shows an error box for `MicrosoftWindows.Client.CBS\CrossDeviceResume.exe`: the process cannot join the desktop AppX container already owned by the parent session (AppModel-Runtime events `208`/`212`, `0x80070005`). This is not an authentication, password or RDP-certificate failure. `StartupFailureDialogCleanup` runs inside the seat host for `45` seconds and only touches a visible top-level `sihost` `#32770` window in the verified child session whose title contains both `MicrosoftWindows.Client.CBS` and `CrossDeviceResume.exe`. It posts `WM_CLOSE` first; after `750 ms` it may activate only the default IDOK `Button` if `DM_GETDEFID` agrees. It never injects mouse or keyboard input, changes focus, touches the parent desktop, or edits system packages and policies.
 
-## Verification
-
-Verified on 2026-12-22 with Windows build 26300:
-
-- Release build: 0 warnings, 0 errors
-- `anode.exe selftest --quick`: all checks passed
-- real saved-credential launch: one attempt
-- child session: `8`
-- `loginComplete=true`, `agentReady=true`
-- `credentialState=accepted`
-- console session `7` remained Active
-- `viewerVisible=false`; `SeatFloatView` showed with `fgUnchanged=true`
-- SeatStream captured session `8` frames at about 7 fps
-- MCP `seat_status` and `cu_preview_status` succeeded; `tools/list` returned 46 tools
-- sessions `13` and `14` each logged exactly one `dismissed startup failure dialog ... CrossDeviceResume.exe` action, had no remaining matching window, kept console session `7` Active, and ran SeatStream at about `7.5 fps`
-- with the same daemon PID kept alive across `stop-desktop` and a new saved-credential ensure, the old upstream MCP PID was reaped, a new MCP PID was started, `seat_run` launched SeatStream for session `14`, and `seat_windows` returned successfully
-- installed Release SHA-256: `D6BB60051CBD65977C8E11CE7DBDA3C1AA95D96A0CD4440563FEFB2899B8C5F3`
+## Validation\n\nThe patch includes build-time checks for the pinned upstream commit, saved-credential parsing, password clearing, certificate trust, and startup failure handling. Use the root test and install commands to validate the current host rather than relying on machine-specific runtime evidence.\n

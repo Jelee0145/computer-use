@@ -6,7 +6,6 @@
 
 - `IsoDesktop.cs` 与 `IsoDesktop.exe` 负责创建隔离桌面与 Job Object、在隔离桌面内启动应用和 `cua-driver`、执行隔离校验、转发 MCP 工具调用、提供 Excel 编辑栏安全写入与 VS Code CDP 编辑保存，并输出主桌面干扰统计。
 - `DeskLiveView.cs` 与 `DeskLiveView.exe` 运行在主桌面，通过独立线程绑定隔离桌面并用 `PrintWindow` 合成实时画面（约 `6.5 fps`），以 `WS_EX_NOACTIVATE`、`WS_EX_TOPMOST` 和 `WS_EX_TOOLWINDOW` 属性避免抢占焦点，同时独立刷新虚拟光标、渐隐轨迹、点击波纹和动作标签。
-- `LivePreview-Excel.png` 与 `LivePreview-VSCode.png` 记录本次端到端验证中的预览小窗实拍画面。
 
 ## 编译命令
 
