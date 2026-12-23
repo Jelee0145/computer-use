@@ -18,6 +18,7 @@ $script:ManifestPath = Join-Path $script:LocalRoot 'installation.json'
 $script:HarnessConfigPath = Join-Path $script:RootPath 'config\harnesses.json'
 $script:RuntimePython = Join-Path $script:InstallRoot 'seat-stream\seat_mcp_server.py'
 $script:RuntimeAnode = Join-Path $script:InstallRoot 'work\anode-portable\app\anode.exe'
+$script:RuntimeSyncedFromFallback = $false
 
 function Resolve-UserPath {
   param([Parameter(Mandatory)][string]$Value)
@@ -197,7 +198,24 @@ function Invoke-CoreInstall {
   $args = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $script:RootPath 'Install-ComputerUse.ps1'))
   if ($Tests) { $args += '-RunTests' }
   & powershell.exe @args
-  if ($LASTEXITCODE -ne 0) { throw "核心安装器失败，退出码 $LASTEXITCODE" }
+  if ($LASTEXITCODE -ne 0) {
+    $sourceMissing = @(
+      (Join-Path $script:RootPath 'seat-stream\SeatStream.exe'),
+      (Join-Path $script:RootPath 'seat-stream\SeatFloatView.exe'),
+      (Join-Path $script:RootPath 'child-session-startup-guard\ChildSessionStartupGuard.exe')
+    ) | Where-Object { -not (Test-Path -LiteralPath $_ -PathType Leaf) }
+    if ($sourceMissing.Count -gt 0) {
+      Write-Warning '核心安装器完成构建后源目录产物被清理，立即重建并复制到用户安装目录。'
+      foreach ($relative in @('child-session-startup-guard\build.ps1', 'seat-stream\build.ps1')) {
+        & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $script:RootPath $relative)
+        if ($LASTEXITCODE -ne 0) { throw "运行时构建失败：$relative" }
+      }
+      Sync-RuntimeFiles
+      $script:RuntimeSyncedFromFallback = $true
+      return
+    }
+    throw "核心安装器失败，退出码 $LASTEXITCODE"
+  }
 }
 
 function Sync-RuntimeFiles {
@@ -205,7 +223,10 @@ function Sync-RuntimeFiles {
   foreach ($relative in @('seat-stream', 'child-session-startup-guard', 'work')) {
     $source = Join-Path $script:RootPath $relative
     if (Test-Path -LiteralPath $source) {
-      Copy-Item -LiteralPath $source -Destination (Join-Path $script:InstallRoot $relative) -Recurse -Force
+      $target = Join-Path $script:InstallRoot $relative
+      if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
+      New-Item -ItemType Directory -Path $target -Force | Out-Null
+      Copy-Item -Path (Join-Path $source '*') -Destination $target -Recurse -Force
     }
   }
   if (-not (Test-Path -LiteralPath $script:RuntimePython -PathType Leaf)) {
@@ -260,9 +281,16 @@ $end
 function Invoke-ClaudeMcpAdd {
   $claude = Get-ExecutablePath 'claude'
   if (-not $claude) { Write-Warning '未找到 claude 命令，Claude Code MCP 配置将写入 .agents 回退目录。'; return $false }
-  & $claude mcp remove --scope user cu-seat 2>$null | Out-Null
-  & $claude mcp add --scope user --transport stdio cu-seat -- ((Get-McpEntry).command) $script:RuntimePython '--agent-name' 'Computer Use'
-  return ($LASTEXITCODE -eq 0)
+  $oldPreference = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    & $claude mcp remove --scope user cu-seat 2>$null | Out-Null
+    & $claude mcp add --scope user --transport stdio cu-seat -- ((Get-McpEntry).command) $script:RuntimePython '--agent-name' 'Computer Use'
+    return ($LASTEXITCODE -eq 0)
+  }
+  finally {
+    $ErrorActionPreference = $oldPreference
+  }
 }
 
 function Install-Skill {
@@ -270,9 +298,10 @@ function Install-Skill {
   $source = Join-Path $script:RootPath 'skills\cu-seat-mcp'
   if (-not (Test-Path -LiteralPath $source -PathType Container)) { throw "Skill 源目录不存在：$source" }
   $target = Join-Path (Resolve-UserPath $Destination) 'cu-seat-mcp'
+  if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
   New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
-      New-Item -ItemType Directory -Path $target -Force | Out-Null
-      Copy-Item -LiteralPath (Join-Path $source '*') -Destination $target -Recurse -Force
+  New-Item -ItemType Directory -Path $target -Force | Out-Null
+  Copy-Item -Path (Join-Path $source '*') -Destination $target -Recurse -Force
   return $target
 }
 
@@ -344,7 +373,7 @@ function Invoke-Install {
   if ($selected.Count -eq 0) { $selected = @(Get-AgentsFallbackDefinition) }
   Ensure-Dependencies
   Invoke-CoreInstall -Tests:$RunTests
-  Sync-RuntimeFiles
+  if (-not $script:RuntimeSyncedFromFallback) { Sync-RuntimeFiles }
   $installed = @()
   foreach ($item in $selected) {
     Write-Output "配置 $($item.Name) ..."
