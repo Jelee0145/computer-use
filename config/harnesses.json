@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "packageId": "computer-use",
+  "displayName": "Computer Use",
+  "skillId": "cu-seat-mcp",
+  "mcpServerId": "cu-seat",
+  "harnesses": [
+    {
+      "id": "codex",
+      "displayName": "Codex",
+      "detect": ["%USERPROFILE%/.codex/config.toml"],
+      "mcp": { "kind": "codex-toml", "path": "%USERPROFILE%/.codex/config.toml" },
+      "skill": { "kind": "directory", "path": "%USERPROFILE%/.codex/skills" }
+    },
+    {
+      "id": "claude-code",
+      "displayName": "Claude Code",
+      "detect": ["%USERPROFILE%/.claude"],
+      "mcp": { "kind": "claude-cli", "command": "claude" },
+      "skill": { "kind": "directory", "path": "%USERPROFILE%/.claude/skills" }
+    },
+    {
+      "id": "claude-desktop",
+      "displayName": "Claude Desktop",
+      "detect": ["%APPDATA%/Claude/claude_desktop_config.json"],
+      "mcp": { "kind": "json", "path": "%APPDATA%/Claude/claude_desktop_config.json", "section": "mcpServers" },
+      "skill": { "kind": "agents-fallback", "path": "%USERPROFILE%/.agents" }
+    },
+    {
+      "id": "cursor",
+      "displayName": "Cursor",
+      "detect": ["%USERPROFILE%/.cursor"],
+      "mcp": { "kind": "json", "path": "%USERPROFILE%/.cursor/mcp.json", "section": "mcpServers" },
+      "skill": { "kind": "agents-fallback", "path": "%USERPROFILE%/.agents" }
+    },
+    {
+      "id": "vscode-copilot",
+      "displayName": "VS Code / Copilot",
+      "detect": ["%APPDATA%/Code/User"],
+      "mcp": { "kind": "json", "path": "%APPDATA%/Code/User/mcp.json", "section": "servers" },
+      "skill": { "kind": "agents-fallback", "path": "%USERPROFILE%/.agents" }
+    }
+  ],
+  "fallback": {
+    "id": "agents",
+    "displayName": ".agents 通用目录",
+    "mcp": { "kind": "agents-manifest", "path": "%USERPROFILE%/.agents" },
+    "skill": { "kind": "directory", "path": "%USERPROFILE%/.agents/skills" }
+  }
+}

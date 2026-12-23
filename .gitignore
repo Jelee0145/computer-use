@@ -1,0 +1,27 @@
+# Local deployment and user data
+work/
+
+# Python and local tooling
+__pycache__/
+*.py[cod]
+.venv/
+
+# Runtime state and logs
+*.log
+*.tmp-*
+*.jsonl
+managed-run*.sqlite3*
+managed-run*.json
+cu-seat-*.json
+seat-*.json
+*.stop
+
+# Build output
+bin/
+obj/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

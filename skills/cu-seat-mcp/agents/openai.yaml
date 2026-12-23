@@ -1,0 +1,7 @@
+interface:
+  display_name: "CU Seat MCP"
+  short_description: "Operate the persistent background Windows desktop"
+  default_prompt: "Use $cu-seat-mcp to complete this Windows desktop task in the background without disturbing my main desktop."
+
+policy:
+  allow_implicit_invocation: true
